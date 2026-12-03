@@ -21,20 +21,26 @@ Sem este passo o site fica em **modo teste**: cada aparelho vê só os próprios
 2. No menu, abra **Realtime Database** e clique em **Criar banco de dados**. Escolha a região e o modo bloqueado.
 3. Na aba **Regras**, cole o conteúdo de `firebase-rules.json` e publique.
 4. Na aba **Dados**, copie a URL do banco (algo como `https://seu-projeto-default-rtdb.firebaseio.com`).
-5. Cole a URL em `databaseURL` no arquivo `config.js`, faça commit e push.
+5. No GitHub, abra **Settings → Secrets and variables → Actions → New repository secret**. Nome: `DATABASE_URL`. Valor: a URL copiada.
 
 As regras deixam qualquer pessoa com a URL ler e alterar a lista e os votos. Não guarde nada sensível ali.
+O secret deixa a URL fora do repositório, mas **não a esconde de quem abre o site**: ela vai no `config.js` publicado.
 
 ## Publicar no GitHub Pages
 
-No repositório: **Settings → Pages → Build and deployment → Deploy from a branch**, escolha `main` e `/ (root)`.
+1. No repositório: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Na aba **Actions**, abra **Publicar no GitHub Pages** e clique em **Run workflow** (depois disso, cada push na `main` publica sozinho).
+
 O site fica em https://devsuzarte.github.io/gamevote/
+
+Rodando no seu PC, o `config.js` fica vazio e o site usa o modo teste.
 
 ## Arquivos
 
 | Arquivo | O que faz |
 |---|---|
 | `index.html`, `style.css`, `app.js` | Página, visual e interações (GSAP) |
-| `config.js` | URL do banco e nomes do grupo |
+| `config.js` | Nomes do grupo (a URL do banco entra na publicação) |
+| `.github/workflows/pages.yml` | Publica o site e insere o secret `DATABASE_URL` |
 | `store.js` | Leitura e gravação |
 | `score.js` | Cálculo do ranking |
