@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "gamevote": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

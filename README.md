@@ -1,0 +1,40 @@
+# O que a gente joga?
+
+Site de uma página para o grupo (Benjamin, Elisa, Guilherme e Neves) escolher o próximo jogo em call.
+
+## Como funciona
+
+1. Abra o site e escolha quem você é.
+2. Adicione jogos (um por vez, ou vários separados por vírgula).
+3. Monte seu top 5. Arraste ou use as setas para ordenar.
+4. Quando os quatro votarem, aparece o top 5 do grupo.
+
+**Pontuação:** 1º = 5 pontos, 2º = 4, 3º = 3, 4º = 2, 5º = 1. Jogo fora do seu top 5 recebe 0.
+A nota de cada jogo é a média desses pontos entre os quatro.
+**Desempate:** mais pessoas votando no jogo, depois mais 1º lugares, depois ordem alfabética.
+
+## Ligar o banco de dados (grátis)
+
+Sem este passo o site fica em **modo teste**: cada aparelho vê só os próprios votos.
+
+1. Entre em https://console.firebase.google.com com sua conta Google e crie um projeto (pode desativar o Analytics).
+2. No menu, abra **Realtime Database** e clique em **Criar banco de dados**. Escolha a região e o modo bloqueado.
+3. Na aba **Regras**, cole o conteúdo de `firebase-rules.json` e publique.
+4. Na aba **Dados**, copie a URL do banco (algo como `https://seu-projeto-default-rtdb.firebaseio.com`).
+5. Cole a URL em `databaseURL` no arquivo `config.js`, faça commit e push.
+
+As regras deixam qualquer pessoa com a URL ler e alterar a lista e os votos. Não guarde nada sensível ali.
+
+## Publicar no GitHub Pages
+
+No repositório: **Settings → Pages → Build and deployment → Deploy from a branch**, escolha `main` e `/ (root)`.
+O site fica em https://devsuzarte.github.io/gamevote/
+
+## Arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| `index.html`, `style.css`, `app.js` | Página, visual e interações (GSAP) |
+| `config.js` | URL do banco e nomes do grupo |
+| `store.js` | Leitura e gravação |
+| `score.js` | Cálculo do ranking |
