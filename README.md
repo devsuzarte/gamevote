@@ -7,7 +7,8 @@ Site de uma página para o grupo (Benjamin, Elisa, Guilherme e Neves) escolher o
 1. Abra o site e escolha quem você é.
 2. Clique em **Adicionar jogo**: nome, foto e descrição (as duas últimas são opcionais). Dá para colar uma lista de nomes de uma vez, e completar cada jogo depois em **Editar**.
 3. Monte seu top 5. Arraste ou use as setas para ordenar.
-4. Quando os quatro votarem, aparece o top 5 do grupo.
+4. Enquanto faltam votos, a tela de espera mostra quem já votou e permite ver o voto de cada um.
+5. Quando os quatro votarem, aparece o top 5 do grupo.
 
 **Pontuação:** 1º = 5 pontos, 2º = 4, 3º = 3, 4º = 2, 5º = 1. Jogo fora do seu top 5 recebe 0.
 A nota de cada jogo é a média desses pontos entre os quatro.

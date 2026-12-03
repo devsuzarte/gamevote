@@ -131,8 +131,17 @@ dialog h2 { font: 800 1.8rem/1.1 var(--titulo); letter-spacing: -.02em; }
 .vazio { color: var(--nevoa); }
 
 .status { list-style: none; width: 100%; margin-top: 30px; display: grid; gap: 8px; }
-.status li { display: flex; justify-content: space-between; padding: 15px 22px; border-radius: 18px; border: 1px dashed var(--linha); color: var(--nevoa); }
-.status li.votou { background: var(--menta); border: 1px solid var(--menta); color: var(--tinta); font-weight: 700; }
+.status > li { border-radius: 18px; border: 1px dashed var(--linha); color: var(--nevoa); }
+.status > li.votou { background: var(--menta); border: 1px solid var(--menta); color: var(--tinta); }
+.linha { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 22px; border-radius: 18px; }
+.votou .linha { font-weight: 700; }
+.ver { font-weight: 500; font-size: .88rem; text-decoration: underline; text-underline-offset: 4px; }
+.voto { list-style: none; overflow: hidden; text-align: left; }
+.voto li { display: flex; align-items: center; gap: 12px; margin: 0 14px; padding: 9px 8px; border-top: 1px solid rgb(6 40 27 / .14); }
+.voto li:last-child { margin-bottom: 6px; }
+.voto b { width: 26px; flex: none; font: 800 1.05rem var(--titulo); }
+.voto .icone { width: 44px; height: 32px; font-size: .95rem; }
+.voto li > span:last-child { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 
 .top { list-style: none; width: 100%; margin-top: 32px; display: grid; gap: 10px; }
 .item {

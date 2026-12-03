@@ -88,6 +88,7 @@
   async function entrar(membro) {
     await carregar();
     eu = membro;
+    votosAbertos.clear();
     escolha = (dados.votes[eu] || []).filter((id) => dados.games[id]);
     if (!votou(eu)) mostrar("voto");
     else mostrar(todosVotaram() ? "resultado" : "espera");
@@ -412,11 +413,48 @@
   function desenharEspera() {
     const faltam = MEMBROS.filter((m) => !votou(m));
     $("#faltam").textContent = `O resultado aparece quando ${juntar(faltam)} ${faltam.length > 1 ? "votarem" : "votar"}.`;
-    $("#status").replaceChildren(...MEMBROS.map((m) => {
-      const li = el("li", votou(m) ? "votou" : "");
-      li.append(el("span", "", m), el("span", "", votou(m) ? "votou ✓" : "esperando"));
+    const focado = document.activeElement?.closest("#status li")?.dataset.membro;
+    $("#status").replaceChildren(...MEMBROS.map(linhaStatus));
+    if (focado) $(`#status li[data-membro="${focado}"] button`)?.focus({ preventScroll: true });
+  }
+
+  const votosAbertos = new Set(); // continua aberto quando a tela se atualiza sozinha
+
+  // Quem já votou vira um botão que mostra o top 5 da pessoa.
+  function linhaStatus(m) {
+    const li = el("li", votou(m) ? "votou" : "");
+    li.dataset.membro = m;
+    if (!votou(m)) {
+      li.append(el("div", "linha"));
+      li.firstChild.append(el("span", "", m), el("span", "", "esperando"));
       return li;
-    }));
+    }
+    const aberto = votosAbertos.has(m);
+    const botao = el("button", "linha");
+    botao.type = "button";
+    botao.setAttribute("aria-expanded", aberto);
+    botao.append(el("span", "", m), el("span", "ver", aberto ? "ocultar" : "ver voto"));
+    botao.addEventListener("click", () => {
+      if (!votosAbertos.delete(m)) votosAbertos.add(m);
+      const nova = linhaStatus(m);
+      $(`#status li[data-membro="${m}"]`).replaceWith(nova);
+      nova.querySelector("button").focus({ preventScroll: true });
+      if (votosAbertos.has(m)) {
+        gsap.from(nova.querySelector(".voto"), { height: 0, duration: t(0.45), clearProps: "height" });
+        gsap.from(nova.querySelectorAll(".voto li"), { autoAlpha: 0, x: -14, duration: t(0.4), stagger: t(0.06), clearProps: "all" });
+      }
+    });
+    li.append(botao);
+    if (aberto) {
+      const lista = el("ol", "voto");
+      lista.append(...dados.votes[m].filter((id) => dados.games[id]).map((id, i) => {
+        const item = el("li");
+        item.append(el("b", "", `${i + 1}º`), Foto.moldura(id, dados.games[id], "icone"), el("span", "", dados.games[id].nome));
+        return item;
+      }));
+      li.append(lista);
+    }
+    return li;
   }
 
   /* ---------- resultado ---------- */
@@ -425,7 +463,6 @@
 
   function desenharResultado() {
     resultadoVisto = assinatura();
-    $("#editar-res").hidden = !eu;
     const ranking = calcularRanking(dados.games, dados.votes, MEMBROS);
     $("#top").replaceChildren(...ranking.map((jogo, i) => {
       const li = el("li", "item" + (i === 0 ? " campeao" : ""));
