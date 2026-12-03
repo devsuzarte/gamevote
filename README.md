@@ -5,7 +5,7 @@ Site de uma página para o grupo (Benjamin, Elisa, Guilherme e Neves) escolher o
 ## Como funciona
 
 1. Abra o site e escolha quem você é.
-2. Adicione jogos (um por vez, ou vários separados por vírgula).
+2. Clique em **Adicionar jogo**: nome, foto e descrição (as duas últimas são opcionais). Dá para colar uma lista de nomes de uma vez, e completar cada jogo depois em **Editar**.
 3. Monte seu top 5. Arraste ou use as setas para ordenar.
 4. Quando os quatro votarem, aparece o top 5 do grupo.
 
@@ -44,3 +44,4 @@ Rodando no seu PC, o `config.js` fica vazio e o site usa o modo teste.
 | `.github/workflows/pages.yml` | Publica o site e insere o secret `DATABASE_URL` |
 | `store.js` | Leitura e gravação |
 | `score.js` | Cálculo do ranking |
+| `foto.js` | Reduz e carrega as fotos dos jogos |

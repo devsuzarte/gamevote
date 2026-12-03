@@ -16,7 +16,7 @@
     for (const p of partes) no = no[p] ??= {};
     if (valor === null) delete no[ultima];
     else no[ultima] = valor;
-    try { localStorage.setItem(KEY, JSON.stringify(memoria)); } catch { /* sem armazenamento */ }
+    localStorage.setItem(KEY, JSON.stringify(memoria)); // se encher, o erro vira aviso na tela
   }
 
   async function pedir(caminho, opcoes) {
@@ -33,10 +33,16 @@
 
   window.Store = {
     local: !url,
+    // As fotos ficam em um nó separado para a atualização automática não baixá-las toda vez.
     async ler() {
-      const dados = url ? await pedir("") : (memoria = { ...memoria, ...lerLocal() });
-      return { games: dados?.games || {}, votes: dados?.votes || {} };
+      if (!url) memoria = { ...memoria, ...lerLocal() };
+      const [games, votes] = url
+        ? await Promise.all([pedir("games"), pedir("votes")])
+        : [memoria.games, memoria.votes];
+      return { games: games || {}, votes: votes || {} };
     },
+    lerFoto: async (id) => (url ? pedir(`fotos/${id}`) : lerLocal().fotos?.[id]),
+    salvarFoto: (id, foto) => gravar(`fotos/${id}`, foto),
     salvarJogo: (id, jogo) => gravar(`games/${id}`, jogo),
     apagarJogo: (id) => gravar(`games/${id}`, null),
     salvarVoto: (membro, ids) => gravar(`votes/${membro}`, ids),

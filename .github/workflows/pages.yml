@@ -28,7 +28,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           mkdir _site
-          cp index.html style.css app.js store.js score.js config.js _site/
+          cp index.html style.css app.js store.js foto.js score.js config.js _site/
           node <<'JS'
           const fs = require("fs");
           const url = (process.env.DATABASE_URL || "").trim();

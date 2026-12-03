@@ -28,11 +28,7 @@
 
       <ol id="ranking" class="ranking"></ol>
 
-      <form id="novo-jogo" class="novo" autocomplete="off">
-        <label for="nome-jogo" class="so-leitor">Nome do jogo (separe vários por vírgula)</label>
-        <input id="nome-jogo" maxlength="600" placeholder="Adicionar jogo (ou vários, com vírgula)">
-        <button class="botao claro" type="submit">Adicionar</button>
-      </form>
+      <button id="abrir-novo" class="botao claro adicionar" type="button">Adicionar jogo</button>
       <div id="jogos" class="jogos"></div>
 
       <div class="acoes">
@@ -62,6 +58,39 @@
       </div>
     </section>
 
+    <dialog id="janela" aria-labelledby="janela-titulo">
+      <form id="form-jogo" autocomplete="off" novalidate>
+        <h2 id="janela-titulo"></h2>
+
+        <div id="area-um">
+          <label id="area-foto" class="area-foto">
+            <input id="campo-foto" class="so-leitor" type="file" accept="image/*">
+            <img id="previa" alt="Prévia da foto" hidden>
+            <span id="convite">Escolher foto (opcional)<small>ou arraste ou cole a imagem aqui</small></span>
+          </label>
+          <button id="tirar-foto" class="link" type="button" hidden>Remover foto</button>
+          <label class="campo">Nome do jogo
+            <input id="campo-nome" maxlength="60">
+          </label>
+          <label class="campo">Descrição (opcional)
+            <textarea id="campo-desc" maxlength="180" rows="3"></textarea>
+          </label>
+        </div>
+
+        <label id="area-lista" class="campo" hidden>Um nome por linha
+          <textarea id="campo-lista" rows="7"></textarea>
+        </label>
+
+        <p id="erro-jogo" class="erro" role="alert"></p>
+        <button id="gravar-jogo" class="botao" type="submit"></button>
+        <div class="extras">
+          <button id="modo-lista" class="link" type="button"></button>
+          <button id="apagar-jogo" class="link" type="button">Apagar jogo</button>
+          <button id="fechar" class="link" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
     <p id="aviso" class="aviso" role="status" aria-live="polite"></p>
     <p id="modo" class="nota" hidden>Modo teste: os votos ficam só neste aparelho.</p>
   </main>
@@ -74,6 +103,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/Physics2DPlugin.min.js"></script>
   <script src="config.js"></script>
   <script src="store.js"></script>
+  <script src="foto.js"></script>
   <script src="score.js"></script>
   <script src="app.js"></script>
 </body>

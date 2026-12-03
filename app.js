@@ -124,7 +124,7 @@
     ficha.dataset.flipId = id;
     const pega = el("span", "pega", `${i + 1}º`);
     pega.title = "Arraste para mudar a ordem";
-    ficha.append(pega, el("span", "nome", nome));
+    ficha.append(pega, Foto.moldura(id, dados.games[id], "icone"), el("span", "nome", nome));
     const botao = (simbolo, rotulo, acao, desligado) => {
       const b = el("button", "mini", simbolo);
       b.type = "button";
@@ -183,34 +183,24 @@
     const caixa = $("#jogos");
     const lista = Object.entries(dados.games).sort((a, b) => a[1].nome.localeCompare(b[1].nome, "pt-BR"));
     caixa.replaceChildren();
-    if (!lista.length) caixa.append(el("p", "vazio", "Nenhum jogo ainda. Adicione o primeiro acima."));
+    if (!lista.length) caixa.append(el("p", "vazio", "Nenhum jogo ainda. Adicione o primeiro."));
     for (const [id, jogo] of lista) {
-      const marcado = escolha.includes(id);
-      const chip = el("span", "chip" + (marcado ? " escolhido" : ""));
-      chip.dataset.id = id;
-      const b = el("button", "", jogo.nome);
+      const posicao = escolha.indexOf(id);
+      const cartao = el("article", "cartao" + (posicao >= 0 ? " escolhido" : ""));
+      cartao.dataset.id = id;
+      const b = el("button", "escolher");
       b.type = "button";
-      b.setAttribute("aria-pressed", marcado);
+      b.setAttribute("aria-pressed", posicao >= 0);
+      b.append(Foto.moldura(id, jogo, "capa"), el("strong", "", jogo.nome));
+      if (jogo.desc) b.append(el("small", "", jogo.desc));
       b.addEventListener("click", () => alternar(id));
-      chip.append(b);
-      // só dá para apagar um jogo que não está no voto de ninguém
-      const usado = marcado || Object.values(dados.votes).some((v) => v.includes(id));
-      if (!usado) {
-        const x = el("button", "apagar", "✕");
-        x.type = "button";
-        x.setAttribute("aria-label", `Apagar ${jogo.nome} da lista`);
-        confirmarEmDoisCliques(x, "apagar?", async () => {
-          if (!(await carregar())) return;
-          if (Object.values(dados.votes).some((v) => v.includes(id))) {
-            avisar("Alguém já votou nesse jogo, então ele fica na lista.");
-          } else {
-            await tentar(() => Store.apagarJogo(id), () => delete dados.games[id]);
-          }
-          desenharJogos();
-        });
-        chip.append(x);
-      }
-      caixa.append(chip);
+      const editar = el("button", "editar", "Editar");
+      editar.type = "button";
+      editar.setAttribute("aria-label", `Editar ${jogo.nome}`);
+      editar.addEventListener("click", () => abrirJanela(id));
+      cartao.append(b, editar);
+      if (posicao >= 0) cartao.append(el("span", "selo", `${posicao + 1}º`));
+      caixa.append(cartao);
     }
   }
 
@@ -235,38 +225,176 @@
     }
   }
 
-  async function adicionar(texto) {
-    const nomes = texto.split(/[,;\n]+/).map((n) => n.trim().replace(/\s+/g, " ").slice(0, 60)).filter(Boolean);
-    if (!nomes.length || !(await carregar())) return false;
-    const novos = [];
-    for (const nome of nomes) {
-      const id = slug(nome);
-      if (!id || dados.games[id]) continue;
-      const jogo = { nome, por: eu };
-      if (!(await tentar(() => Store.salvarJogo(id, jogo), () => (dados.games[id] = jogo)))) return false;
-      novos.push(id);
-    }
-    if (!novos.length) avisar("Esse jogo já está na lista.");
-    desenharJogos();
-    const chips = [...$("#jogos").children].filter((c) => novos.includes(c.dataset.id));
-    if (chips.length) gsap.from(chips, { scale: 0.4, autoAlpha: 0, stagger: t(0.05), ease: "back.out(1.8)" });
-    return true;
+  /* ---------- cadastro e edição de jogos ---------- */
+  const janela = $("#janela");
+  let editando = null;       // id do jogo aberto, ou null para um novo
+  let emLista = false;
+  let fotoNova;              // undefined = não mudou, null = remover, texto = nova foto
+  let sessao = 0;            // ignora respostas que chegam depois de a janela mudar
+
+  const limpar = (texto) => texto.trim().replace(/\s+/g, " ");
+  const erro = (texto) => ($("#erro-jogo").textContent = texto);
+  const emUso = (id) => escolha.includes(id) || Object.values(dados.votes).some((v) => v.includes(id));
+  const repetido = (nome, menos) =>
+    Object.entries(dados.games).some(([id, j]) => id !== menos && slug(j.nome) === slug(nome));
+  function idLivre(nome) {
+    const base = slug(nome);
+    let id = base;
+    for (let n = 2; dados.games[id]; n++) id = `${base}-${n}`;
+    return id;
   }
 
-  $("#novo-jogo").addEventListener("submit", async (e) => {
+  function mostrarPrevia(dado) {
+    const img = $("#previa");
+    if (dado) img.src = dado;
+    else img.removeAttribute("src");
+    img.hidden = !dado;
+    $("#convite").hidden = !!dado;
+    $("#tirar-foto").hidden = !dado;
+  }
+
+  function trocarModo(lista) {
+    emLista = lista;
+    $("#area-um").hidden = lista;
+    $("#area-lista").hidden = !lista;
+    $("#janela-titulo").textContent = editando ? "Editar jogo" : lista ? "Adicionar vários" : "Novo jogo";
+    $("#gravar-jogo").textContent = editando ? "Salvar alterações" : lista ? "Adicionar todos" : "Adicionar jogo";
+    $("#modo-lista").textContent = lista ? "Adicionar um com foto" : "Adicionar vários nomes";
+    erro("");
+  }
+
+  function abrirJanela(id = null) {
+    editando = id;
+    fotoNova = undefined;
+    const minha = ++sessao;
+    const jogo = id ? dados.games[id] : null;
+    $("#form-jogo").reset();
+    $("#campo-nome").value = jogo?.nome || "";
+    $("#campo-desc").value = jogo?.desc || "";
+    $("#modo-lista").hidden = !!id;
+    $("#apagar-jogo").hidden = !id || emUso(id);
+    $("#gravar-jogo").disabled = false;
+    mostrarPrevia(null);
+    trocarModo(false);
+    if (jogo?.foto) {
+      Foto.buscar(id, jogo.foto).then((dado) => {
+        if (minha === sessao && fotoNova === undefined && Foto.valida(dado)) mostrarPrevia(dado);
+      });
+    }
+    janela.showModal();
+    gsap.fromTo(janela, { y: 30, scale: 0.94, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: t(0.45), clearProps: "all" });
+  }
+
+  async function receberFoto(arquivo) {
+    if (!arquivo) return;
+    const minha = sessao;
+    $("#gravar-jogo").disabled = true;
+    try {
+      const dado = await Foto.reduzir(arquivo);
+      if (minha !== sessao) return;
+      fotoNova = dado;
+      mostrarPrevia(dado);
+      erro("");
+    } catch {
+      if (minha === sessao) erro("Não consegui abrir essa imagem. Tente um arquivo JPG ou PNG.");
+    } finally {
+      if (minha === sessao) $("#gravar-jogo").disabled = false;
+    }
+  }
+
+  // devolve o id salvo, ou null se algo impediu
+  async function salvarUm() {
+    const id = editando;
+    const nome = limpar($("#campo-nome").value);
+    const desc = limpar($("#campo-desc").value);
+    if (!slug(nome)) return erro("Escreva o nome do jogo."), null;
+    if (!(await carregar())) return erro("Sem acesso ao banco. Tente de novo."), null;
+    if (id && !dados.games[id]) return erro("Esse jogo foi apagado por outra pessoa."), null;
+    if (repetido(nome, id)) return erro("Esse jogo já está na lista."), null;
+
+    const destino = id || idLivre(nome);
+    const antes = dados.games[destino];
+    const jogo = { nome, por: antes?.por || eu };
+    if (desc) jogo.desc = desc;
+    const versao = fotoNova === undefined ? antes?.foto : fotoNova && Date.now();
+    if (versao) jogo.foto = versao;
+    try {
+      // a foto vai primeiro, para ninguém ver o jogo apontando para uma foto que não chegou
+      if (fotoNova) { await Store.salvarFoto(destino, fotoNova); Foto.guardar(destino, versao, fotoNova); }
+      await Store.salvarJogo(destino, jogo);
+      dados.games[destino] = jogo;
+      if (fotoNova === null && antes?.foto) await Store.salvarFoto(destino, null);
+    } catch {
+      return erro("Não deu para salvar. Tente de novo."), null;
+    }
+    return destino;
+  }
+
+  async function salvarLista() {
+    const nomes = $("#campo-lista").value.split(/\r?\n/).map((n) => limpar(n).slice(0, 60)).filter(slug);
+    if (!nomes.length) return erro("Escreva pelo menos um nome."), null;
+    if (!(await carregar())) return erro("Sem acesso ao banco. Tente de novo."), null;
+    const novos = [];
+    for (const nome of nomes) {
+      if (repetido(nome)) continue;
+      const id = idLivre(nome);
+      const jogo = { nome, por: eu };
+      try { await Store.salvarJogo(id, jogo); } catch { return erro("Não deu para salvar tudo. Tente de novo."), null; }
+      dados.games[id] = jogo;
+      novos.push(id);
+    }
+    if (!novos.length) return erro("Esses jogos já estão na lista."), null;
+    return novos;
+  }
+
+  function redesenharVoto() {
+    escolha = escolha.filter((id) => dados.games[id]);
+    desenharRanking();
+    desenharJogos();
+  }
+
+  $("#form-jogo").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const campo = $("#nome-jogo");
-    const texto = campo.value;
-    campo.value = "";
-    if (!(await adicionar(texto))) campo.value = texto;
+    const botao = $("#gravar-jogo");
+    if (botao.disabled) return;
+    botao.disabled = true;
+    const minha = sessao;
+    const feito = emLista ? await salvarLista() : await salvarUm();
+    if (minha === sessao) botao.disabled = false;
+    redesenharVoto();
+    if (!feito) return;
+    if (minha === sessao) janela.close();
+    const ids = [feito].flat();
+    const cartoes = [...$("#jogos").children].filter((c) => ids.includes(c.dataset.id));
+    gsap.from(cartoes, { scale: 0.6, autoAlpha: 0, duration: t(0.6), stagger: t(0.05), ease: "back.out(1.8)", clearProps: "all" });
   });
-  // colar uma lista com um jogo por linha
-  $("#nome-jogo").addEventListener("paste", (e) => {
-    const texto = e.clipboardData.getData("text");
-    if (!texto.includes("\n")) return;
-    e.preventDefault();
-    e.target.value = texto.split(/\r?\n/).filter(Boolean).join(", ");
+
+  confirmarEmDoisCliques($("#apagar-jogo"), "Clique de novo para apagar", async () => {
+    const id = editando;
+    if (!(await carregar())) return erro("Sem acesso ao banco. Tente de novo.");
+    if (emUso(id)) return erro("Alguém já votou nesse jogo, então ele fica na lista.");
+    const temFoto = dados.games[id]?.foto;
+    if (!(await tentar(() => Store.apagarJogo(id), () => delete dados.games[id]))) return erro("Não deu para apagar.");
+    if (temFoto) await tentar(() => Store.salvarFoto(id, null));
+    janela.close();
+    redesenharVoto();
   });
+
+  $("#abrir-novo").addEventListener("click", () => abrirJanela());
+  $("#fechar").addEventListener("click", () => janela.close());
+  $("#modo-lista").addEventListener("click", () => trocarModo(!emLista));
+  janela.addEventListener("close", () => sessao++);
+  $("#campo-foto").addEventListener("change", (e) => { receberFoto(e.target.files[0]); e.target.value = ""; });
+  $("#tirar-foto").addEventListener("click", () => { fotoNova = null; mostrarPrevia(null); });
+  janela.addEventListener("paste", (e) => {
+    const arquivo = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+    if (arquivo && !emLista) { e.preventDefault(); receberFoto(arquivo); }
+  });
+  // arrastar e soltar a imagem sobre a área da foto
+  const area = $("#area-foto");
+  for (const tipo of ["dragenter", "dragover"]) area.addEventListener(tipo, (e) => { e.preventDefault(); area.classList.add("sobre"); });
+  area.addEventListener("dragleave", () => area.classList.remove("sobre"));
+  area.addEventListener("drop", (e) => { e.preventDefault(); area.classList.remove("sobre"); receberFoto(e.dataTransfer.files[0]); });
 
   $("#salvar").addEventListener("click", async () => {
     if (ocupado || escolha.length !== MAXIMO) return;
@@ -292,7 +420,7 @@
   }
 
   /* ---------- resultado ---------- */
-  const assinatura = () => JSON.stringify(calcularRanking(dados.games, dados.votes, MEMBROS));
+  const assinatura = () => JSON.stringify(calcularRanking(dados.games, dados.votes, MEMBROS).map((j) => [j, dados.games[j.id]]));
   const numero = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   function desenharResultado() {
@@ -307,8 +435,15 @@
       info.append(el("h3", "", jogo.nome), el("p", "", jogo.votos.map((v) => `${v.membro} ${v.posicao}º`).join(", ")));
       const media = el("span", "media", numero(jogo.media));
       media.dataset.valor = jogo.media;
-      if (i === 0) li.append(barra, info, media);
-      else li.append(barra, el("span", "lugar", `${i + 1}º`), info, media);
+      const dadosJogo = dados.games[jogo.id];
+      if (i === 0) {
+        if (dadosJogo.desc) info.append(el("p", "descricao", dadosJogo.desc));
+        li.append(barra);
+        if (dadosJogo.foto) li.append(Foto.moldura(jogo.id, dadosJogo, "capa"));
+        li.append(info, media);
+      } else {
+        li.append(barra, el("span", "lugar", `${i + 1}º`), Foto.moldura(jogo.id, dadosJogo, "icone"), info, media);
+      }
       return li;
     }));
   }
